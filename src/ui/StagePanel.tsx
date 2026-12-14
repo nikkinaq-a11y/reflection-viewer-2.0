@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   floorCm,
+  slotArtifact,
   useViewer,
   type BoxKey,
   type SlotId,
 } from '../store';
 import { ROTATION_STEP_DEG } from '../scene/presets';
+import { updateArtifactMeta } from '../library/db';
 import { applyStation, STATIONS, useRecommendations } from '../library/stations';
 import { useImportFiles } from '../import/useImport';
 import { loadSetup, removeSetup, saveSetup } from '../library/setups';
@@ -183,13 +185,23 @@ function BoxFields({ id, which }: { id: SlotId; which: 'pedestal' | 'base' }) {
 
 function SlotFields({ id }: { id: SlotId }) {
   const slot = useViewer((s) => s.slots[id]);
+  const meta = useViewer((s) => slotArtifact(s, id));
   const artifacts = useViewer((s) => s.artifacts);
   const updateSlot = useViewer((s) => s.updateSlot);
   const moveSlotTo = useViewer((s) => s.moveSlotTo);
+  const patchArtifactMeta = useViewer((s) => s.patchArtifactMeta);
+  const openOrient = useViewer((s) => s.openOrient);
   const plinthOn = useViewer((s) => s.plinth.on);
   const { recs, source } = useRecommendations();
 
   const turn = Math.round((slot.rotationStep * ROTATION_STEP_DEG + slot.nudgeDeg) * 10) / 10;
+
+  const setHeight = (v: number | null) => {
+    if (!meta) return;
+    const heightCm = v === null ? undefined : Math.max(0.5, Math.round(v * 10) / 10);
+    patchArtifactMeta(meta.id, { heightCm });
+    void updateArtifactMeta(meta.id, { heightCm });
+  };
 
   return (
     <div className="stage-rows">
@@ -222,6 +234,19 @@ function SlotFields({ id }: { id: SlotId }) {
         </select>
       </label>
       <div className="stage-row">
+        <span>Upright</span>
+        <button
+          type="button"
+          className="stage-btn"
+          disabled={!meta}
+          title="Fix a scan that imported face-down or sideways, and take screenshots (J)"
+          onClick={() => meta && openOrient(meta.id, id)}
+        >
+          Orientation…
+        </button>
+        <em>{meta?.orientation ? 'corrected' : 'as imported'}</em>
+      </div>
+      <div className="stage-row">
         <span>Stands on</span>
         <span className="gallery-seg stage-seg stage-inline-seg">
           <button
@@ -241,6 +266,16 @@ function SlotFields({ id }: { id: SlotId }) {
         </span>
       </div>
       <div className="stage-row">
+        <span>True height</span>
+        <Num
+          value={meta?.heightCm}
+          blank="auto-fit"
+          title="The object's real height. Blank scales it to a display size instead."
+          onCommit={setHeight}
+        />
+        <em>cm</em>
+      </div>
+      <div className="stage-row">
         <span>Along wall</span>
         <Num value={slot.xCm} onCommit={(v) => v !== null && moveSlotTo(id, v, slot.gapCm)} />
         <em>cm</em>
@@ -257,6 +292,11 @@ function SlotFields({ id }: { id: SlotId }) {
           onCommit={(v) => v !== null && updateSlot(id, { nudgeDeg: v - slot.rotationStep * ROTATION_STEP_DEG })}
         />
         <em>°</em>
+      </div>
+      <div className="stage-row">
+        <span>Scale</span>
+        <Num value={slot.scale} onCommit={(v) => v !== null && updateSlot(id, { scale: v })} />
+        <em>×</em>
       </div>
       {!slot.onFloor && (
       <>

@@ -3,9 +3,12 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { Object3D, RectAreaLight, SpotLight } from 'three';
 import { useViewer } from '../store';
 import {
+  KEY_POSITION,
+  KEY_SPOT,
   LIGHT_LEVELS,
   LIGHT_PRESETS,
   PANEL_Z,
+  REFLECTION_LIGHT_LEVEL,
   RIG_ORIGIN,
   STUDIO_THEMES,
   WALL_LIGHT,
@@ -21,8 +24,8 @@ import { usePanelGeometry } from './panelGeometry';
  */
 RectAreaLightUniformsLib.init();
 
-/** Where the shadow-casting spot sits and aims — roughly co-located with the key. */
-const SHADOW_SPOT = { position: [1.35, 2.2, 1.6] as const, aimAt: [0, 1.1, 0.4] as const };
+/** The shadow-casting spot sits exactly at the key and aims where it does. */
+const SHADOW_SPOT = { position: KEY_POSITION, aimAt: RIG_ORIGIN };
 
 export function Lighting() {
   const lights = useViewer((s) => s.lights);
@@ -59,7 +62,8 @@ export function Lighting() {
     for (const { preset, light } of objects) {
       const s = lights[preset.id];
       light.visible = s.on;
-      light.intensity = s.intensity * k;
+      // The reflection key lights the sheet-facing side and keeps its own level.
+      light.intensity = s.intensity * (preset.followsRoom === false ? REFLECTION_LIGHT_LEVEL : k);
     }
   }, [lights, objects, k]);
 
@@ -74,7 +78,7 @@ export function Lighting() {
   return (
     <>
       {wallWash > 0 && <WallWash intensity={wallWash * k} />}
-      <WallLight k={k} subject={offset} />
+      <WallLight k={REFLECTION_LIGHT_LEVEL} subject={offset} />
       <group position={offset}>
         {objects.map(({ preset, light }) => (
           <primitive key={preset.id} object={light} />
@@ -85,28 +89,29 @@ export function Lighting() {
             this spot — roughly co-located with the key — does the cast shadow. In Unreal a
             single RectLight does both via Virtual Shadow Maps.
 
-            It is placed on the camera side so the object's shadow falls back toward the
-            sheet. The shadow lands on the floor and the back wall but not on the acrylic
-            itself: that surface runs a custom shader that composites print and reflection
-            and does not sample the shadow map. A shadow across a mirror would be wrong
-            anyway — what the sheet shows is the reflection, and the reflection is lit. */}
+            It hangs high on the camera side, so each object's shadow falls back onto its
+            own pedestal top and the pedestal's shadow stays low on the wall, under the
+            sheet. Nothing shadows the acrylic itself: that surface runs a custom shader
+            that does not sample the shadow map, and what it shows is the reflection,
+            which is lit. */}
         <object3D ref={spotTarget} position={[...SHADOW_SPOT.aimAt]} />
         <spotLight
           ref={spot}
           position={[...SHADOW_SPOT.position]}
-          angle={0.32}
-          penumbra={0.9}
+          angle={KEY_SPOT.angle}
+          penumbra={KEY_SPOT.penumbra}
           decay={2}
           distance={12}
-          intensity={keyOn ? 24 * k : 0}
-          color="#fff4e8"
+          intensity={keyOn ? KEY_SPOT.intensity * k : 0}
+          color={KEY_SPOT.color}
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-bias={-0.0006}
-          shadow-normalBias={0.02}
-          shadow-camera-near={0.5}
-          shadow-camera-far={12}
+          shadow-mapSize-width={KEY_SPOT.mapSize}
+          shadow-mapSize-height={KEY_SPOT.mapSize}
+          shadow-bias={KEY_SPOT.bias}
+          shadow-normalBias={KEY_SPOT.normalBias}
+          shadow-radius={KEY_SPOT.radius}
+          shadow-camera-near={0.8}
+          shadow-camera-far={6}
         />
 
         {/* Very low ambient stands in for the floor/wall inter-reflection Lumen provides.
@@ -164,7 +169,7 @@ function WallLight({ k, subject }: { k: number; subject: [number, number, number
 
   useEffect(() => {
     light.visible = Boolean(state?.on);
-    light.intensity = (state?.intensity ?? WALL_LIGHT.intensity) * k;
+    light.intensity = (state?.intensity ?? WALL_LIGHT.intensity) * WALL_LIGHT.gain * k;
   }, [light, state, k]);
 
   return <primitive object={light} />;

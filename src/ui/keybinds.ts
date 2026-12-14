@@ -44,6 +44,15 @@ import { saveScene } from '../library/sceneSave';
 export function useKeybinds() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Cmd/Ctrl+S saves the scene from anywhere, a typed Stage field included — never the
+      // browser's "save page".
+      if ((e.metaKey || e.ctrlKey) && e.code === 'KeyS') {
+        e.preventDefault();
+        const st = useViewer.getState();
+        if (!st.orienting) void saveScene().then((msg) => st.setNotice(msg));
+        return;
+      }
+
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement ||
@@ -53,18 +62,12 @@ export function useKeybinds() {
       }
 
       const s = useViewer.getState();
-      // Orientation is fixed in the Reflection Viewer; this flag only stays false here.
+      // The Orientation window takes the keyboard while it is open (ui/OrientDialog.tsx).
       if (s.orienting) return;
 
-      // Cmd/Ctrl combinations belong to the browser, except save. Without this, Cmd+C
-      // to copy would also change the camera.
-      if (e.metaKey || e.ctrlKey) {
-        if (e.code === 'KeyS') {
-          e.preventDefault();
-          void saveScene().then((msg) => s.setNotice(msg));
-        }
-        return;
-      }
+      // Other Cmd/Ctrl combinations belong to the browser. Without this, Cmd+C to copy
+      // would also change the camera.
+      if (e.metaKey || e.ctrlKey) return;
       const dir = e.shiftKey ? -1 : 1;
 
       switch (e.code) {
@@ -86,6 +89,9 @@ export function useKeybinds() {
           break;
         case 'KeyR':
           s.stepRotation(dir);
+          break;
+        case 'KeyP':
+          s.adjustScale(dir);
           break;
         case 'KeyH':
           s.adjustPedestal('heightCm', dir);
@@ -151,6 +157,14 @@ export function useKeybinds() {
           const dx = e.code === 'ArrowLeft' ? -d : e.code === 'ArrowRight' ? d : 0;
           const dz = e.code === 'ArrowUp' ? -d : e.code === 'ArrowDown' ? d : 0;
           s.nudgeActive(dx, dz);
+          break;
+        }
+
+        case 'KeyJ': {
+          // The Orientation window for whatever stands in the active slot.
+          const slot = s.slots[s.active];
+          const meta = slot.objectIndex < 0 ? undefined : s.artifacts[slot.objectIndex];
+          if (meta) s.openOrient(meta.id, s.active);
           break;
         }
 

@@ -350,7 +350,7 @@ const setLevel = (v) =>
     set.call(el, String(v));
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }, v);
-check('brightness defaults to the middle step', (await page.$eval('.rail-slider-value', (n) => n.textContent)).includes('3 / 5'));
+check('brightness defaults to step 4 of 5', (await page.$eval('.rail-slider-value', (n) => n.textContent)).includes('4 / 5'));
 await setLevel(0);
 await settle(1200);
 const dim = await frameLuma();

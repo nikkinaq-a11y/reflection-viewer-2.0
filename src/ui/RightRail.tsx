@@ -34,10 +34,20 @@ function LightSlider() {
   );
 }
 
+/** The wall-light step nearest a stored intensity (older saves may hold any value). */
+export function wallLevelIndex(intensity: number): number {
+  const x = intensity / WALL_LIGHT.intensity;
+  let best = 0;
+  WALL_LIGHT.levels.forEach((v, i) => {
+    if (Math.abs(v - x) < Math.abs(WALL_LIGHT.levels[best] - x)) best = i;
+  });
+  return best;
+}
+
 /**
  * The wall light's strength. Only shown while the light is on (F) — there is nothing to
- * set when it is off. A free dial, not steps: it is balanced by eye against the print.
- * Shown as a percentage of the default so "100%" is the authored strength.
+ * set when it is off. Five steps like the main Light slider (Nikki, 2026-12-14), from half
+ * the authored strength up to 500%; 2 / 5 is the authored strength.
  */
 function WallLightSlider() {
   const light = useViewer((s) => s.lights[WALL_LIGHT.id]);
@@ -47,15 +57,20 @@ function WallLightSlider() {
   return (
     <div className="rail-slider rail-slider-wall">
       <div className="rail-slider-label">Wall light</div>
-      <div className="rail-slider-value">{Math.round((light.intensity / WALL_LIGHT.intensity) * 100)}%</div>
+      <div className="rail-slider-value">
+        {wallLevelIndex(light.intensity) + 1} / {WALL_LIGHT.levels.length}
+      </div>
       <input
         type="range"
+        className="is-stepped"
         aria-label="Wall light strength"
         min={0}
-        max={WALL_LIGHT.maxIntensity}
+        max={WALL_LIGHT.levels.length - 1}
         step={1}
-        value={light.intensity}
-        onChange={(e) => setIntensity(WALL_LIGHT.id, Number(e.target.value))}
+        value={wallLevelIndex(light.intensity)}
+        onChange={(e) =>
+          setIntensity(WALL_LIGHT.id, WALL_LIGHT.levels[Number(e.target.value)] * WALL_LIGHT.intensity)
+        }
         onPointerUp={(e) => e.currentTarget.blur()}
         title="Drag to strengthen or soften the wall light (F turns it off)"
       />

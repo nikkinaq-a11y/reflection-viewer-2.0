@@ -419,6 +419,38 @@ export type LightPreset = {
   intensity: number;
   color: string;
   on: boolean;
+  /**
+   * False for a light aimed at the objects' sheet-facing side. Those make the reflection,
+   * and they hold their own level when the room brightness slider is turned down.
+   */
+  followsRoom?: boolean;
+};
+
+/**
+ * The key — a ceiling track head in front of the piece and to the right, steep enough
+ * that the objects' shadows fall onto their own pedestal tops and the pedestals' shadows
+ * stay low on the wall, under the sheet. The key rect light and the shadow-casting spot
+ * share this position, so the shading and the shadows come from the same light.
+ * (Marketing Viewer, 2026-12-13: shadows had come from a low spot off to the side,
+ * reached up the wall under the sheet, and left the objects without shadows on the pedestal.)
+ */
+export const KEY_POSITION: [number, number, number] = [-0.3, 3.3, 1.0];
+
+/**
+ * The shadow-casting spot at KEY_POSITION. It carries most of the key, because the rect
+ * key cannot cast shadows and shines straight into them. Bias as in the baseline viewer:
+ * a large normalBias lifts the shadow off the surface it lands on, detaching it from the
+ * object's foot.
+ */
+export const KEY_SPOT = {
+  intensity: 110,
+  angle: 0.42,
+  penumbra: 0.55,
+  color: '#fff4e8',
+  mapSize: 4096,
+  bias: -0.0001,
+  normalBias: 0.002,
+  radius: 4,
 };
 
 /** Roughly where the object's mass sits, for aiming. */
@@ -452,18 +484,21 @@ export const LIGHT_PRESETS: LightPreset[] = [
   {
     id: 'key',
     label: 'Key',
-    position: [1.15, 2.0, 1.4],
+    position: KEY_POSITION,
     aimAt: OBJ,
-    width: 0.7,
-    height: 0.9,
-    intensity: 20,
+    width: 0.5,
+    height: 0.5,
+    // Most of the key is now the shadowed spot (KEY_SPOT): this keeps its soft wrap.
+    intensity: 3,
     color: '#fff4e8',
     on: true,
   },
   {
     id: 'fill',
     label: 'Fill',
-    position: [-1.3, 1.4, 1.25],
+    // Opposite the key, which hangs to the left: it opens up the right side, the side
+    // the default camera looks at.
+    position: [1.3, 1.4, 1.25],
     aimAt: OBJ,
     width: 0.7,
     height: 0.7,
@@ -484,6 +519,7 @@ export const LIGHT_PRESETS: LightPreset[] = [
     intensity: 15,
     color: '#fff0e0',
     on: true,
+    followsRoom: false,
   },
   {
     // Stands in for the Lumen bounce off the pedestal top that three.js has no GI for.
@@ -520,7 +556,7 @@ export const LIGHT_PRESETS: LightPreset[] = [
  * It is placed from the live scene rather than fixed: above wherever the sheet's top edge
  * is, along the wall at the objects, and aimed at them, so a station on a low pedestal or a
  * tall print still gets it. Off by default, as the front light was; the Wall light slider on
- * the right edge appears while it is on and sets `intensity` between 0 and `maxIntensity`.
+ * the right edge appears while it is on and steps `intensity` through `levels`.
  */
 export const WALL_LIGHT = {
   id: 'wall',
@@ -532,7 +568,17 @@ export const WALL_LIGHT = {
   width: 0.7,
   height: 0.25,
   intensity: 40,
-  maxIntensity: 120,
+  /**
+   * Its slider steps, as multiples of `intensity` (Nikki, 2026-12-14: up to 500%, labelled in
+   * levels like the main light). Level 2 / 5 is the authored strength.
+   */
+  levels: [0.5, 1, 2, 3.5, 5],
+  /**
+   * Applied when the light renders, on top of the slider (Nikki, 2026-12-14: "make the wall
+   * light stronger"). A multiplier rather than a bigger stored intensity, so scenes and
+   * gallery zips saved before the change come back stronger too, and 100% still means default.
+   */
+  gain: 2,
   color: '#fff3e6',
 };
 
@@ -552,8 +598,26 @@ export const FACE_PANEL_YAW_DEG = 180;
  * old step 4), everything below it dimmer, and step 1 very low for a near-dark look. The
  * default stays in the middle.
  */
-export const LIGHT_LEVELS = [0.12, 0.3, 0.45, 0.6, 0.8];
-export const DEFAULT_LIGHT_LEVEL = 2;
+// Every step ×0.7 of the 2026-10-21 values (Nikki, 2026-12-14: "room light less strong"),
+// then the top step dropped so the old 4/5 is the brightest, and a dimmer first step added
+// (same day). The default is the same brightness as before, now reading 4 / 5.
+export const LIGHT_LEVELS = [0.04, 0.084, 0.21, 0.315, 0.42];
+export const DEFAULT_LIGHT_LEVEL = 3;
+/**
+ * Saved scenes and gallery zips store the slider position, not the brightness. Ones written
+ * before this scale (no `lightScale`, or an older one) shift up a step on load, so they open
+ * at the brightness they were saved at; their old top step opens at the new top.
+ */
+export const LIGHT_SCALE_VERSION = 2;
+
+/**
+ * The lights aimed at the objects' sheet-facing side — the reflection key and the wall
+ * light (F) — do not follow the room slider: the reflection of the objects' fronts is
+ * theirs to set (Nikki, 2026-12-13: dimming the room dimmed the reflection). They hold
+ * the old default step's multiplier (0.45), fixed, so the room's 2026-12-14 dimming left
+ * them alone; the wall light's own slider (and WALL_LIGHT.gain) is the control for it.
+ */
+export const REFLECTION_LIGHT_LEVEL = 0.45;
 
 /**
  * R steps the object around a full turn in fixed increments rather than spinning it, so

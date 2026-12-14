@@ -6,7 +6,7 @@ import { clearArt, dropArt } from './artworks';
 import { useImportFiles } from '../import/useImport';
 import { ACCEPTED_EXTENSIONS } from '../import/loadModel';
 import { exportGallery, importGallery } from './galleryFile';
-import { saveFile } from '../lib/saveFile';
+import { pickSaveTarget } from '../lib/saveFile';
 import { refreshSetups } from './setups';
 import { rememberScene } from './sceneSave';
 import { useRecommendations } from './stations';
@@ -39,6 +39,8 @@ export function GalleryPanel() {
   const setArtifacts = useViewer((s) => s.setArtifacts);
   const setArtworks = useViewer((s) => s.setArtworks);
   const setImportError = useViewer((s) => s.setImportError);
+  const openOrient = useViewer((s) => s.openOrient);
+  const active = useViewer((s) => s.active);
 
   // Packing a gallery of 100 MB scans takes a moment; the buttons report their own state
   // rather than borrowing the import modal, which is about loading a single file.
@@ -69,13 +71,26 @@ export function GalleryPanel() {
   );
 
   const doExport = async () => {
-    setBusy('export');
     setImportError(null);
+    // Checked before asking where to save, so an empty library never leaves an empty file.
+    if (artifacts.length === 0 && artworks.length === 0) {
+      setImportError('Nothing to export — the library has no objects and no artworks.');
+      return;
+    }
     try {
-      const blob = await exportGallery(captureSettings());
       const stamp = new Date().toISOString().slice(0, 10);
-      // Through saveFile, not a download link: in the Mac app a link click saves nothing.
-      await saveFile(blob, `reflection-gallery-${stamp}.zip`);
+      // Where it goes is asked first, straight from the click: the Mac app's Save panel, or
+      // the browser's Save-as picker, which only opens during the click itself — packing a
+      // gallery of large scans takes long enough to lose that. Cancel exports nothing.
+      const target = await pickSaveTarget(`marketing-gallery-${stamp}.zip`, {
+        description: 'Marketing Viewer gallery',
+        mime: 'application/zip',
+        ext: '.zip',
+      });
+      if (!target) return;
+      setBusy('export');
+      const blob = await exportGallery(captureSettings());
+      await target.write(blob);
     } catch (err) {
       setImportError(err instanceof Error ? err.message : 'Export failed.');
     } finally {
@@ -192,6 +207,17 @@ export function GalleryPanel() {
                     {a.untextured && <span className="gallery-warn">no texture</span>}
                     {a.format.toUpperCase()} · {mb(a.sizeBytes)}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className={`gallery-orient${a.orientation ? ' is-set' : ''}`}
+                  // From the list, the floor / pedestal choice applies to the active slot
+                  // only when this object is the one standing in it.
+                  onClick={() => openOrient(a.id, i === objectIndex ? active : null)}
+                  title={a.orientation ? 'Orientation corrected — adjust or screenshot' : 'Fix orientation / screenshot'}
+                  aria-label={`Orientation for ${a.name}`}
+                >
+                  ⟲
                 </button>
                 <button
                   type="button"

@@ -27,6 +27,28 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setViewport({ width: 1600, height: 1000 });
+// Chrome's Save-as picker cannot be clicked headless. Stand in for it: record the call and
+// hand what is written to an ordinary download, which CDP drops in the downloads folder.
+await page.evaluateOnNewDocument(() => {
+  window.__picked = [];
+  window.showSaveFilePicker = async (opts) => {
+    window.__picked.push(opts.suggestedName);
+    return {
+      createWritable: async () => {
+        const parts = [];
+        return {
+          write: async (b) => parts.push(b),
+          close: async () => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(parts));
+            a.download = opts.suggestedName;
+            a.click();
+          },
+        };
+      },
+    };
+  };
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
@@ -171,6 +193,7 @@ const zips = await waitFile('.zip', 1);
 const zip = zips[0] && unzipSync(readFileSync(join(dl, zips[0])));
 const manifest = zip && JSON.parse(strFromU8(zip['gallery.json']));
 const readme = zip && strFromU8(zip['README.md']);
+check('export asked where to save (Save-as picker)', (await page.evaluate(() => window.__picked)).some((n) => n.endsWith('.zip')));
 check('gallery.json has both pairings', manifest?.setups?.length === 2);
 const bm45 = manifest?.setups?.find((x) => x.name.startsWith('BM45'));
 check('…with stands', bm45?.settings.slots.A.base.heightCm === 13 && bm45?.settings.plinth.heightCm === 12 && bm45?.settings.slots.A.gapCm === 47.5);

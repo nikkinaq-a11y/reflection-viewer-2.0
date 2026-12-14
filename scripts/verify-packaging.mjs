@@ -36,6 +36,28 @@ const browser = await puppeteer.launch({
 
 const page = await browser.newPage();
 await page.setViewport({ width: 1400, height: 900 });
+// Chrome's Save-as picker cannot be clicked headless. Stand in for it: record the call and
+// hand what is written to an ordinary download, which CDP drops in the downloads folder.
+await page.evaluateOnNewDocument(() => {
+  window.__picked = [];
+  window.showSaveFilePicker = async (opts) => {
+    window.__picked.push(opts.suggestedName);
+    return {
+      createWritable: async () => {
+        const parts = [];
+        return {
+          write: async (b) => parts.push(b),
+          close: async () => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(parts));
+            a.download = opts.suggestedName;
+            a.click();
+          },
+        };
+      },
+    };
+  };
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 

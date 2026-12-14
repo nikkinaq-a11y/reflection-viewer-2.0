@@ -129,7 +129,9 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
 
-  const int TAPS = 12;
+  const int TAPS = 24;
+
+  float travelPastSheet(vec2 uv, float sheetDistance);
   const float GOLDEN_ANGLE = 2.39996323;
 
   /**
@@ -139,18 +141,30 @@ const FRAGMENT = /* glsl */ `
    *
    * The radius is passed in rather than read from uBlur, because it is no longer constant
    * across the sheet — see travelPastSheet below.
+   *
+   * Depth-aware (Marketing Viewer, 2026-12-13): a tap only counts when it lands on a
+   * surface about as far past the sheet as this one. Blurring the room behind the object
+   * used to gather the object's own edge from a few pixels away, which drew a faint second
+   * outline around the reflection — it read as the sheet's thickness. Light from a nearer
+   * surface does not scatter into a farther one's blur, so the silhouette stays crisp.
    */
-  vec3 sampleReflection(vec2 uv, vec2 spread) {
+  vec3 sampleReflection(vec2 uv, vec2 spread, float sheetDistance, float travel) {
     vec3 sum = texture2D(tReflect, uv).rgb;
     if (spread.x <= 0.00001) return sum;
 
+    float weight = 1.0;
+    float tolerance = 0.04 + 0.2 * min(travel, 10.0);
     for (int i = 0; i < TAPS; i++) {
       float fi = float(i);
       float angle = fi * GOLDEN_ANGLE;
       float radius = sqrt((fi + 0.5) / float(TAPS));
-      sum += texture2D(tReflect, uv + vec2(cos(angle), sin(angle)) * radius * spread).rgb;
+      vec2 tapUv = uv + vec2(cos(angle), sin(angle)) * radius * spread;
+      float tapTravel = travelPastSheet(tapUv, sheetDistance);
+      float w = 1.0 - smoothstep(0.5 * tolerance, tolerance, abs(min(tapTravel, 10.0) - min(travel, 10.0)));
+      sum += texture2D(tReflect, tapUv).rgb * w;
+      weight += w;
     }
-    return sum / float(TAPS + 1);
+    return sum / weight;
   }
 
   /**
@@ -204,10 +218,11 @@ const FRAGMENT = /* glsl */ `
     // Cleared depth is 1, which sends travel to its ceiling — so the empty room behind the
     // object blurs out completely instead of coming back as a sharp edge. That is the
     // correct answer rather than a special case.
-    float travel = travelPastSheet(reflectUv, length(cameraPosition - vWorldPos));
+    float sheetDistance = length(cameraPosition - vWorldPos);
+    float travel = travelPastSheet(reflectUv, sheetDistance);
     vec2 spread = uBlur * clamp(travel / uBlurDistance, 0.0, 1.0);
 
-    vec3 reflection = sampleReflection(reflectUv, spread) * uReflectTint;
+    vec3 reflection = sampleReflection(reflectUv, spread, sheetDistance, travel) * uReflectTint;
 
     // Schlick. uReflectance is F0, the head-on value; the rest is the grazing-angle rise
     // that turns the sheet into a mirror as the camera swings around to the side.
@@ -416,10 +431,15 @@ export function Acrylic() {
     // The sheet cannot be in its own reflection.
     sheet.visible = false;
     const previousTarget = gl.getRenderTarget();
+    // Shadow maps depend on the lights, not the camera: reuse the ones the main render
+    // drew last frame instead of redrawing the 4096² key shadow for the mirrored view.
+    const shadowAuto = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false;
     gl.setRenderTarget(target);
     gl.clear();
     gl.render(scene, virtualCamera);
     gl.setRenderTarget(previousTarget);
+    gl.shadowMap.autoUpdate = shadowAuto;
     sheet.visible = true;
   }, -1);
 

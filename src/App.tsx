@@ -28,9 +28,10 @@ import {
   type SlotId,
 } from './store';
 import { StagePanel } from './ui/StagePanel';
-import { Notice, RightRail } from './ui/RightRail';
+import { Notice, RightRail, wallLevelIndex } from './ui/RightRail';
 import { Snapshot } from './scene/Snapshot';
 import { useKeybinds } from './ui/keybinds';
+import { OrientDialog } from './ui/OrientDialog';
 import { cm } from './lib/units';
 import { DropZone } from './import/DropZone';
 import { GalleryPanel } from './library/GalleryPanel';
@@ -191,16 +192,15 @@ function Hud() {
           <span className="hud-key">Rotation</span>
           {rotationDeg}° <span className="dim">· step {rotationIndex + 1}/{ROTATION_STEPS}</span>
         </div>
-        {meta?.heightCm ? (
-          <div className="hud-row">
-            <span className="hud-key">Height</span>
-            {meta.heightCm} cm true height
-          </div>
-        ) : null}
+        <div className="hud-row">
+          <span className="hud-key">Scale</span>
+          {slot.scale.toFixed(2)}×
+          {meta?.heightCm ? <span className="dim"> · {meta.heightCm} cm true height</span> : null}
+        </div>
         {wallLight?.on && (
           <div className="hud-row">
             <span className="hud-key">Wall light</span>
-            on <span className="dim">· {Math.round((wallLight.intensity / WALL_LIGHT.intensity) * 100)}%</span>
+            on <span className="dim">· level {wallLevelIndex(wallLight.intensity) + 1} / {WALL_LIGHT.levels.length}</span>
           </div>
         )}
         <div className="hud-hint">Tab for controls</div>
@@ -224,11 +224,13 @@ function Hud() {
                 <li>
                   <b>R</b> rotate {ROTATION_STEP_DEG}° <span className="dim">(Shift+R to undo)</span>
                 </li>
+                <li><b>P</b> object scale <span className="dim">(Shift+P to undo)</span></li>
                 <li><b>H</b> pedestal height <span className="dim">(Shift+H to undo)</span></li>
                 <li><b>K</b> pedestal width <span className="dim">(Shift+K to undo)</span></li>
                 <li><b>L</b> pedestal length <span className="dim">(Shift+L to undo)</span></li>
                 <li><b>V</b> show / hide pedestal</li>
                 <li><b>E</b> base on the pedestal on / off</li>
+                <li><b>J</b> fix orientation <span className="dim">(face-down or sideways scans)</span></li>
               </ul>
               <h3>Two objects</h3>
               <ul>
@@ -303,10 +305,18 @@ function Grounding({ id }: { id: SlotId }) {
   // floor there is always something under it.
   if (!slot.pedestalVisible && !slot.onFloor) return null;
 
+  // Exactly the top the object stands on, never wider. It used to be a 1.2 m square:
+  // past the pedestal's back edge it hung in the air in front of the wall and caught the
+  // wall and the sheet's lower edge, which showed as a dark smudge on the wall under the
+  // acrylic (Nikki, 2026-12-13).
+  const top = slot.onFloor ? null : slot.baseOn ? slot.base : slot.pedestal;
+  const w = top ? cm(top.widthCm) : 0.6;
+  const d = top ? cm(top.lengthCm) : 0.6;
+
   return (
     <ContactShadows
       position={[cm(slot.xCm), seat + 0.001, cm(slot.gapCm)]}
-      scale={1.2}
+      scale={[w, d]}
       resolution={1024}
       blur={2.4}
       opacity={STUDIO_THEMES[theme].contactShadowOpacity}
@@ -411,6 +421,7 @@ export default function App() {
       <GalleryPanel />
       <StagePanel />
       <RightRail />
+      <OrientDialog />
       <Notice />
     </div>
   );

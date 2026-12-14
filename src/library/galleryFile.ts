@@ -59,6 +59,8 @@ export type SceneSettings = {
   lights: Record<string, { on: boolean; intensity: number }>;
   /** Index into LIGHT_LEVELS — the brightness slider. Optional: older galleries have none. */
   lightLevel?: number;
+  /** Which LIGHT_LEVELS scale `lightLevel` indexes (LIGHT_SCALE_VERSION). Absent = before 2. */
+  lightScale?: number;
   studioTheme: string;
   /** v1 — slot A's scale. */
   objectScale?: number;

@@ -6,6 +6,7 @@ import {
   CAMERA_PRESETS,
   DEFAULT_LIGHT_LEVEL,
   LIGHT_LEVELS,
+  LIGHT_SCALE_VERSION,
   LIGHT_PRESETS,
   PANEL_DEFAULTS,
   PEDESTAL_DEFAULTS,
@@ -637,6 +638,7 @@ export function captureSettings(): SceneSettings {
     print: s.print,
     lights: structuredClone(s.lights),
     lightLevel: s.lightLevel,
+    lightScale: LIGHT_SCALE_VERSION,
     studioTheme: s.studioTheme,
     camIndex: s.camIndex,
     camName: CAMERA_PRESETS[((s.camIndex % CAMERA_PRESETS.length) + CAMERA_PRESETS.length) % CAMERA_PRESETS.length].name,
@@ -714,7 +716,9 @@ export function applySettings(next: SceneSettings | null): void {
         Number.isInteger(next.lightLevel) &&
         (next.lightLevel as number) >= 0 &&
         (next.lightLevel as number) < LIGHT_LEVELS.length
-          ? (next.lightLevel as number)
+          ? next.lightScale === LIGHT_SCALE_VERSION
+            ? (next.lightLevel as number)
+            : Math.min((next.lightLevel as number) + 1, LIGHT_LEVELS.length - 1)
           : s.lightLevel,
       // There is only the white room now; galleries saved in the old dark rooms open in it.
       studioTheme: 'white',

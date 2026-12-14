@@ -13,13 +13,15 @@ What differs:
   (`public/textures/`, credits in its README), pedestals/bases/plinth with eased 4 mm edges, and
   baked ambient occlusion in every inside corner and around every pedestal foot
   (`scene/surfaces.ts`, `scene/Shading.tsx`, numbers in `SURFACES` in `presets.ts`).
-- **No scale or orientation controls.** Removed: P (scale), J and the Orientation window
-  (`OrientDialog.tsx`, `verify-orient.mjs` deleted), Stage › Upright / True height / Scale, the
-  gallery's ⟲ button, the HUD scale row. Turning (R, Shift-drag, Stage › Turn) stays, because posing
-  is part of a photo. Orientation and true height already saved on a library object (e.g. in a
-  gallery zip exported from the Reflection Viewer) **still apply**; they just cannot be edited
-  here. Fix a scan's orientation in the Reflection Viewer and bring it over in a gallery zip. The HUD
-  shows the true height read-only.
+- **Scale and orientation editing are back (2026-12-13).** Nikki now treats this app as the
+  baseline the Reflection Viewer should follow ("I really like the textures"), so every editing
+  control it had dropped was restored from the Reflection Viewer (dcb5664): P (scale), J and the
+  Orientation window (`ui/OrientDialog.tsx`, `scripts/verify-orient.mjs`), Stage › Upright /
+  True height / Scale, the gallery's ⟲ button, the HUD scale row and help lines. Also ported:
+  Cmd/Ctrl+S works from inside a Stage field, and gallery export asks where to save first
+  (`pickSaveTarget` in `lib/saveFile.ts`; the verify scripts stub `showSaveFilePicker`).
+  Not ported: the Reflection Viewer's "opens empty" start (this app still seeds and opens on a
+  station locally) — ask before changing that.
 - **High-resolution snapshots.** A Size button under Snapshot cycles Screen / 2× / 3× / 4× (default
   2×). `Snapshot.tsx` raises the R3F dpr via `setDpr` (so the acrylic's reflection target resizes
   too), waits 4 frames, renders and reads back, then restores the dpr. Clamped to the GPU's max
@@ -60,6 +62,31 @@ Cmd/Ctrl combos no longer fire scene keys. Not ported: its `verify-orient.mjs` t
 suite is gone here). See the Reflection Viewer's CLAUDE.md "Round of 2026-11-16" for detail.
 If that app changes again, port the same way: `git merge-file` each changed file with
 `git show ed46c7c:<file>` (or whatever commit was last ported) as the base.
+
+**Lighting and shadows, 2026-12-13 (Nikki: objects cast no shadow on the pedestal, odd shadows
+on the wall under the sheet, the reflection dimmed with the room, a double outline):**
+- The key is a ceiling track head, `KEY_POSITION` (−0.3, 3.3, 1.0) — about 73° up and a little
+  left — and the shadow spot (`KEY_SPOT`) sits *at* it, carrying most of the key (the rect key
+  is only 3). A shadow light on the camera side hides every shadow behind the object; a low
+  one throws the pedestal's shadow up the wall under the sheet. The fill moved to the right.
+  Spot bias is the baseline viewer's (normalBias 0.002); 0.02 detached shadows from feet.
+- The drei `ContactShadows` is sized to the top the object stands on. At 1.2 m it hung past
+  the pedestal's back edge and caught the wall and the sheet — the smudge under the acrylic.
+- The reflection key and the wall light (F) ignore the room slider (`followsRoom: false`,
+  `REFLECTION_LIGHT_LEVEL` = the default step's multiplier): the front of the objects, which is
+  what the reflection shows, is theirs to set.
+- 2026-12-14, Nikki: "wall light stronger, room light less strong": `WALL_LIGHT.gain` = 2 (a
+  render-time multiplier, so older saved scenes brighten too; the slider's 100% is unchanged)
+  and every `LIGHT_LEVELS` step ×0.7. `REFLECTION_LIGHT_LEVEL` is pinned at 0.45.
+- Later 2026-12-14: Light slider is `[0.04, 0.084, 0.21, 0.315, 0.42]` (old 4/5 is the top, a
+  dimmer step added), default index 3 (same brightness, reads 4 / 5). Saved settings carry
+  `lightScale: 2`; without it `lightLevel` is shifted +1 on load. The wall light is five steps
+  too, `WALL_LIGHT.levels` = ×0.5 / 1 / 2 / 3.5 / 5 of `intensity` (2 / 5 = default, 5 / 5 =
+  500%); stored intensity is unchanged, the UI shows the nearest step.
+- The acrylic blur is depth-aware (24 taps, each weighted by how close its travel-past-sheet is
+  to the centre's). Gathering the object's edge into the room's blur drew a ghost outline.
+- The reflection pass reuses the main render's shadow maps (`shadowMap.autoUpdate` off during
+  it) — they depend on the lights, not the camera.
 
 **Realism layer gotchas**
 - **`alphaMap` reads the green channel, not alpha.** The procedural ramps in `surfaces.ts` write
@@ -381,6 +408,7 @@ node scripts/verify-packaging.mjs ./shots     # export/import + offline (needs p
 node scripts/verify-stage.mjs ./shots/stage   # stations, confirm-to-move, setups, typed cm, 2× snapshot (58; needs public/seed/stations)
 node scripts/verify-seed.mjs ./shots/stage    # pairing set preloads, v1 seed migrates, once only
 node scripts/verify-save.mjs ./shots/save     # D, Eye Level, wall light, Save → reload, pairings, zip + README.md (32)
+node scripts/verify-orient.mjs ./shots/orient  # J window, upright fix saved on the object, rides in zips (22)
 ```
 
 Always typecheck and re-run at least `verify-reflection.mjs` after changes; it catches rendering
