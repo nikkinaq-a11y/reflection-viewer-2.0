@@ -2,7 +2,7 @@
 # the repo's Releases page and run it with no network.
 #
 # The permanent download link — always the newest release — is
-#   https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Reflection-Viewer-Mac.dmg
+#   https://github.com/nikkinaq-a11y/reflection-viewer-2.0/releases/latest/download/Reflection-Viewer-Mac.dmg
 # (and, from before the 2026-12-16 rename, …/Marketing-Viewer-Mac.dmg — still uploaded, same file).
 # That works because the last step re-uploads the .dmg under those fixed names; the copy
 # tauri-action uploads has the version in its file name. (Ported from the Artifact Viewer.)

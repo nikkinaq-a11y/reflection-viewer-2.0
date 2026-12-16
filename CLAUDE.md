@@ -51,11 +51,11 @@ What differs:
 
 All different so they coexisted; the old app is retired now (see above), so this no longer matters for new work. (5180 is the Pair Viewer.)
 
-**Repo and release (2026-11-22):** git repo here, GitHub `nikkinaq-a11y/artifact-reflection-marketing`
+**Repo and release (2026-11-22):** git repo here, GitHub `nikkinaq-a11y/reflection-viewer-2.0` (renamed 2026-12-16 from `artifact-reflection-marketing`; GitHub redirects the old name)
 (public, so the download link works without a GitHub login). Release flow as the Reflection Viewer:
 bump `version` in `src-tauri/tauri.conf.json`, push a `v*` tag → `release-mac.yml` builds a
 universal .dmg and attaches it. Permanent link:
-<https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Reflection-Viewer-Mac.dmg>
+<https://github.com/nikkinaq-a11y/reflection-viewer-2.0/releases/latest/download/Reflection-Viewer-Mac.dmg>
 (the old `Marketing-Viewer-Mac.dmg` name is uploaded too, so earlier links still work).
 The Pages workflow was dropped — this app is for the Mac. The .dmg opens with an empty gallery
 (`public/seed/` is gitignored); bring objects in as a gallery zip.
