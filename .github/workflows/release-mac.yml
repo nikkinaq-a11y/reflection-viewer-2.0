@@ -2,8 +2,9 @@
 # the repo's Releases page and run it with no network.
 #
 # The permanent download link — always the newest release — is
-#   https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Marketing-Viewer-Mac.dmg
-# That works because the last step re-uploads the .dmg under that fixed name; the copy
+#   https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Reflection-Viewer-Mac.dmg
+# (and, from before the 2026-12-16 rename, …/Marketing-Viewer-Mac.dmg — still uploaded, same file).
+# That works because the last step re-uploads the .dmg under those fixed names; the copy
 # tauri-action uploads has the version in its file name. (Ported from the Artifact Viewer.)
 #
 # To publish a new version: bump "version" in src-tauri/tauri.conf.json, then
@@ -53,13 +54,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: Marketing Viewer v__VERSION__
+          releaseName: Reflection Viewer v__VERSION__
           releaseBody: |
-            **Marketing Viewer for Mac** — works fully offline once downloaded. Runs on Apple Silicon and Intel Macs (macOS 11+).
+            **Reflection Viewer for Mac** — works fully offline once downloaded. Runs on Apple Silicon and Intel Macs (macOS 11+).
 
-            1. Download **Marketing-Viewer-Mac.dmg** below and open it.
-            2. Drag **Marketing Viewer** into Applications.
-            3. The first time, macOS will block it because it isn't from the App Store. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Marketing Viewer, and confirm. After that it opens normally.
+            1. Download **Reflection-Viewer-Mac.dmg** below and open it.
+            2. Drag **Reflection Viewer** into Applications. If an older **Marketing Viewer** is there, delete it — this replaces it and keeps its gallery.
+            3. The first time, macOS will block it because it isn't from the App Store. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Reflection Viewer, and confirm. After that it opens normally.
 
             The gallery starts empty. Drag scans and prints onto the window, or use **Gallery → Import** with a gallery `.zip` — saved setups come with it.
           releaseDraft: false
@@ -73,5 +74,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dmg=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)
+          cp "$dmg" Reflection-Viewer-Mac.dmg
+          # The old name too, so links handed out before the rename keep downloading the newest app.
           cp "$dmg" Marketing-Viewer-Mac.dmg
-          gh release upload "v${{ steps.tauri.outputs.appVersion }}" Marketing-Viewer-Mac.dmg --clobber
+          gh release upload "v${{ steps.tauri.outputs.appVersion }}" Reflection-Viewer-Mac.dmg Marketing-Viewer-Mac.dmg --clobber

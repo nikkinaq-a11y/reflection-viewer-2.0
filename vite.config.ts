@@ -17,8 +17,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Artifact Marketing Viewer',
-        short_name: 'Marketing',
+        name: 'Artifact Reflection Viewer',
+        short_name: 'Reflection',
         description: 'Museum artifact viewer — stage a scan against dark acrylic so its reflection overlays the print.',
         theme_color: '#030304',
         background_color: '#030304',

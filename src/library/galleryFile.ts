@@ -253,11 +253,11 @@ function readmeFor(m: Manifest): string {
   };
 
   const lines = [
-    '# Marketing Viewer — exported gallery',
+    '# Reflection Viewer — exported gallery',
     '',
     `Exported ${new Date(m.exportedAt).toLocaleString()} · ${m.artifacts.length} objects · ${m.artworks.length} prints · ${m.setups?.length ?? 0} saved pairings`,
     '',
-    'Open the Marketing Viewer (or the Reflection Viewer) and use **Import gallery** to load this file. Everything',
+    'Open the Reflection Viewer and use **Import gallery** to load this file. Everything',
     'below is restored from `gallery.json`; this page is the same information for reading.',
     '',
     '## Scene as exported',
@@ -316,7 +316,7 @@ export async function importGallery(file: File): Promise<ImportResult> {
   });
 
   const manifestRaw = entries['gallery.json'];
-  if (!manifestRaw) throw new Error('Not a Marketing Viewer gallery — gallery.json is missing.');
+  if (!manifestRaw) throw new Error('Not a Reflection Viewer gallery — gallery.json is missing.');
 
   const manifest = JSON.parse(dec.decode(manifestRaw)) as Manifest;
   if (manifest.formatVersion > GALLERY_FORMAT_VERSION) {

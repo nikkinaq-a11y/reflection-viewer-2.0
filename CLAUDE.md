@@ -1,8 +1,21 @@
-# Marketing Viewer — project context
+# Reflection Viewer (formerly Marketing Viewer) — project context
 
 Read this first. Claude Code loads it automatically.
 
 ## What this is
+
+**Since v0.3.0 (2026-12-16) this app *is* the Reflection Viewer.** Nikki's client preferred its
+textures, and Nikki no longer wanted two apps, so the original `../artifact-reflection-web/` was
+retired (left on disk and on GitHub, read-only, for its history) and this one took its name: product
+name, window title, PWA name and the .dmg are "Reflection Viewer". **Everything internal stays
+"marketing"** — bundle id `edu.duke.noma.marketingviewer`, IndexedDB `artifact-marketing`,
+`localStorage` keys, ports 5181/4181, the Cargo crate, the GitHub repo name — so installed copies
+update in place and keep their galleries. Do not rename those without a migration. Reflection's
+library (two FBX scans, the Twin Figure print, an orientation on MAM_1981_04_113) was merged into
+this app's library on 2026-12-16 and handed over as a gallery zip. Read "Reflection Viewer" in older
+notes below as the retired app.
+
+History:
 
 **A sister app to the Reflection Viewer, built only for taking marketing photos of the objects**
 (Nikki, 2026-11-16). It was copied from `../artifact-reflection-web/` at v0.3.1 (commit ed46c7c),
@@ -36,13 +49,14 @@ What differs:
 | Bundle id | `edu.duke.noma.reflectionviewer` | **`edu.duke.noma.marketingviewer`** |
 | App / PWA name | Reflection Viewer | **Marketing Viewer / Artifact Marketing Viewer** |
 
-All different so they coexist. **Do not converge them.** (5180 is the Pair Viewer.)
+All different so they coexisted; the old app is retired now (see above), so this no longer matters for new work. (5180 is the Pair Viewer.)
 
 **Repo and release (2026-11-22):** git repo here, GitHub `nikkinaq-a11y/artifact-reflection-marketing`
 (public, so the download link works without a GitHub login). Release flow as the Reflection Viewer:
 bump `version` in `src-tauri/tauri.conf.json`, push a `v*` tag → `release-mac.yml` builds a
 universal .dmg and attaches it. Permanent link:
-<https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Marketing-Viewer-Mac.dmg>.
+<https://github.com/nikkinaq-a11y/artifact-reflection-marketing/releases/latest/download/Reflection-Viewer-Mac.dmg>
+(the old `Marketing-Viewer-Mac.dmg` name is uploaded too, so earlier links still work).
 The Pages workflow was dropped — this app is for the Mac. The .dmg opens with an empty gallery
 (`public/seed/` is gitignored); bring objects in as a gallery zip.
 

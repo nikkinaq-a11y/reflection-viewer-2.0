@@ -1,14 +1,15 @@
-# Marketing Viewer
+# Reflection Viewer
 
-> Sister app of the Reflection Viewer, for marketing photography: realistic room surfaces, high-resolution
-> snapshots, no scale/orientation controls. See `CLAUDE.md` for what differs.
+> **This is the Reflection Viewer** (since v0.3.0, 2026-12-16). It began as the Marketing Viewer, a
+> sister app of the original Reflection Viewer (`../artifact-reflection-web/`, now retired) with
+> realistic room surfaces and high-resolution snapshots, and it has every editing control the
+> original had. The two are merged here; the original repo is kept read-only for its history.
 
 A museum artifact viewer where the object faces a sheet of **dark acrylic**. You see the object
 directly, and its reflection laid over the artwork printed on the sheet.
 
-This is the **sister app** to the [Artifact Viewer](../artifact-viewer-web/), not a replacement.
-Both are kept, both install, and both can run at the same time — they use different ports,
-different browser storage and different bundle identifiers on purpose. It rebuilds
+It sits beside the [Artifact Viewer](../artifact-viewer-web/) and the Pair Viewer, not in place of
+them — they use different ports, browser storage and bundle identifiers on purpose. It rebuilds
 `LV_ReflectiveObjectCapture` from the Unreal project, where the baseline app rebuilds
 `LV_BasicObjectCapture1`.
 

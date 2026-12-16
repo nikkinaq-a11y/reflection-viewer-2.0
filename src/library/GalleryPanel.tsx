@@ -83,7 +83,7 @@ export function GalleryPanel() {
       // the browser's Save-as picker, which only opens during the click itself — packing a
       // gallery of large scans takes long enough to lose that. Cancel exports nothing.
       const target = await pickSaveTarget(`marketing-gallery-${stamp}.zip`, {
-        description: 'Marketing Viewer gallery',
+        description: 'Reflection Viewer gallery',
         mime: 'application/zip',
         ext: '.zip',
       });

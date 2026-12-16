@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Marketing Viewer",
-  "mainBinaryName": "Marketing Viewer",
-  "version": "0.2.0",
+  "productName": "Reflection Viewer",
+  "mainBinaryName": "Reflection Viewer",
+  "version": "0.3.0",
   "identifier": "edu.duke.noma.marketingviewer",
   "build": {
     "frontendDist": "../dist",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Marketing Viewer",
+        "title": "Reflection Viewer",
         "width": 1440,
         "height": 900,
         "minWidth": 900,
